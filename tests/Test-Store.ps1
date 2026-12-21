@@ -24,7 +24,9 @@ function Save-Screen([string]$Name) {
     $s = [Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object Drawing.Bitmap $s.Width, $s.Height; $g = [Drawing.Graphics]::FromImage($b)
     $g.CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save("$pictures\$Name.png"); $g.Dispose(); $b.Dispose()
 }
-function Invoke-Button($e) { $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+# A click on the screen, as a person would do it.
+Add-Type -Namespace Test -Name Mouse -MemberDefinition '[DllImport("user32")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32")] public static extern void mouse_event(int f, int x, int y, int d, int e);'
+function Invoke-Button($e) { $r = $e.Current.BoundingRectangle; [void][Test.Mouse]::SetCursorPos($r.X + $r.Width / 2, $r.Y + $r.Height / 2); Start-Sleep -Milliseconds 300; [Test.Mouse]::mouse_event(2, 0, 0, 0, 0); [Test.Mouse]::mouse_event(4, 0, 0, 0, 0); Start-Sleep 1 }
 $old = "$env:TEMP\pc-cleaner-store-test.txt"; [IO.File]::WriteAllBytes($old, (New-Object byte[] 5MB))
 [IO.File]::SetCreationTime($old, (Get-Date).AddDays(-30)); [IO.File]::SetLastWriteTime($old, (Get-Date).AddDays(-30))
 Start-Process explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!App"
@@ -34,7 +36,7 @@ Check 'items that need an administrator are left out' (-not (Find-Named $en['rul
 Check 'temporary files are listed' (Find-Named $en['rule.temp'] 1)
 
 'Cleaning the real files'
-Invoke-Button $go; $yes = Find-Named 'Yes' 10; if ($yes) { Invoke-Button $yes }
+Invoke-Button $go; $yes = Find-Named 'Yes' 10; Save-Screen 'question'; Check 'asks before deleting' $yes; if ($yes) { Invoke-Button $yes }
 for ($i = 0; $i -lt 40 -and [IO.File]::Exists($old); $i++) { Start-Sleep 1 }
 Check 'an old temporary file is really gone' (-not [IO.File]::Exists($old))
 for ($i = 0; $i -lt 40 -and -not $go.Current.IsEnabled; $i++) { Start-Sleep 1 }; Save-Screen 'cleaned'
