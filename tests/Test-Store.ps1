@@ -7,7 +7,7 @@ function Check([string]$Name, $Ok) { if ($Ok) { "  ok    $Name" } else { $script
 
 'Install'
 $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=PC Cleaner Test' -KeyUsage DigitalSignature -FriendlyName test -CertStoreLocation Cert:\CurrentUser\My -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
-[void](Export-Certificate $cert "$top\obj\test.cer"); [void](Import-Certificate "$top\obj\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople)
+[void](Export-Certificate -Cert $cert -FilePath "$top\obj\test.cer"); [void](Import-Certificate -FilePath "$top\obj\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople)
 Copy-Item "$top\dist\PC-Cleaner-Store.msix" "$top\obj\test.msix" -Force
 $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
 & $tool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint "$top\obj\test.msix" | Out-Null; Check 'test signature' ($LASTEXITCODE -eq 0)
