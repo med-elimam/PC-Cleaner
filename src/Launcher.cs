@@ -1,5 +1,5 @@
 ﻿using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.Linq; using System.Reflection;
-using System.Management.Automation; using System.Management.Automation.Runspaces; using System.Text.RegularExpressions; using System.Threading; using System.Windows.Forms;
+using System.Management.Automation; using System.Management.Automation.Runspaces; using System.Text; using System.Text.RegularExpressions; using System.Threading; using System.Windows.Forms;
 using Microsoft.Win32; using System.Runtime.InteropServices;
 
 // One file: installs itself on first run, then hosts the interface in its own process.
@@ -12,6 +12,14 @@ static class Launcher {
   // The Microsoft Store edition: Windows installs it, its files are read-only, and it never asks for administrator rights.
   static readonly string Here = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
   static readonly bool Store = File.Exists(Path.Combine(Here, "AppxManifest.xml"));
+  // Its settings live in its own folder, which Windows removes together with the program.
+  [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern int GetCurrentPackageFamilyName(ref int n, StringBuilder s);
+  static readonly string Settings = Store ? SettingsFolder() : null;
+  static string SettingsFolder() {
+    int n = 256; var s = new StringBuilder(n); if (GetCurrentPackageFamilyName(ref n, s) != 0) return null;
+    return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", s.ToString(), "LocalState");
+  }
+  static string Setting(string name) { try { return File.ReadAllText(Path.Combine(Settings, name + ".txt")).Trim(); } catch { return null; } }
   static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
   const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PC Cleaner";
 
@@ -23,6 +31,13 @@ static class Launcher {
       catch (Exception e) { File.WriteAllText(a[2], "ERROR\t" + e.GetBaseException().Message); return 1; }
     }
     // Weekly check: open only when less than 15% is free.
+    // In the Store edition Windows starts "PC Cleaner Watch.exe" at sign-in, and it looks at the disk once a week.
+    if (Store && Path.GetFileNameWithoutExtension(Assembly.GetExecutingAssembly().Location).EndsWith("Watch")) {
+      long last; long.TryParse(Setting("LastCheck"), out last); if (Settings == null || DateTime.UtcNow.Ticks - last < TimeSpan.FromDays(7).Ticks) return 0;
+      File.WriteAllText(Path.Combine(Settings, "LastCheck.txt"), DateTime.UtcNow.Ticks.ToString());
+      var disk = new DriveInfo(Environment.GetEnvironmentVariable("SystemDrive")); if ((double)disk.AvailableFreeSpace / disk.TotalSize < 0.15) Process.Start(Path.Combine(Here, "PC Cleaner.exe"));
+      return 0;
+    }
     if (a.Contains("-Watch")) { var d = new DriveInfo(Environment.GetEnvironmentVariable("SystemDrive")); if ((double)d.AvailableFreeSpace / d.TotalSize >= 0.15) return 0; }
 
     bool ar = Lang() == "ar";
@@ -45,7 +60,7 @@ static class Launcher {
       Environment.SetEnvironmentVariable("PSExecutionPolicyPreference", "Bypass");   // this process only
       var iss = InitialSessionState.CreateDefault(); iss.ApartmentState = ApartmentState.STA; iss.ThreadOptions = PSThreadOptions.UseCurrentThread;
       using (var rs = RunspaceFactory.CreateRunspace(iss)) {
-        rs.Open(); Runspace.DefaultRunspace = rs; rs.SessionStateProxy.SetVariable("global:AppExe", me); rs.SessionStateProxy.SetVariable("global:Splash", splash); rs.SessionStateProxy.SetVariable("global:IsAdmin", Admin); rs.SessionStateProxy.SetVariable("global:AppVersion", Version);
+        rs.Open(); Runspace.DefaultRunspace = rs; rs.SessionStateProxy.SetVariable("global:AppExe", me); rs.SessionStateProxy.SetVariable("global:Splash", splash); rs.SessionStateProxy.SetVariable("global:IsAdmin", Admin); rs.SessionStateProxy.SetVariable("global:AppVersion", Version); rs.SessionStateProxy.SetVariable("global:SettingsDir", Settings);
         while (true) using (var ps = PowerShell.Create()) {
           rs.SessionStateProxy.SetVariable("global:AppLang", Lang()); rs.SessionStateProxy.SetVariable("global:Relaunch", false);
           ps.Runspace = rs; ps.AddCommand(Path.Combine(dir, "App.ps1"));
@@ -97,6 +112,7 @@ static class Launcher {
   // The saved choice, else Arabic when it is one of the languages set up in Windows, else English.
   static string Lang() {
     string v = Environment.GetEnvironmentVariable("PCC_LANG");   // used by the developer check
+    if (v == null && Store) v = Setting("Lang");
     using (var k = Registry.CurrentUser.OpenSubKey(@"Software\PC Cleaner")) if (v == null && k != null) v = k.GetValue("Lang") as string;
     if (v != null && Regex.IsMatch(v, "^[a-z]{2}(-[A-Za-z]{2,4})?$")) return v;
     using (var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\International\User Profile")) {

@@ -149,7 +149,7 @@
           <TabItem><DockPanel>
             <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
               <Button x:Name="Go" Style="{StaticResource Main}" DockPanel.Dock="Right" Content="[[clean.go]]" Margin="0" Padding="22,8" IsEnabled="False"/>
-              <Button x:Name="Scan" Content="[[clean.rescan]]"/><Button x:Name="Dl" Content="[[clean.downloads]]"/><Button x:Name="Dk" Content="[[clean.docker]]"/></DockPanel>
+              <Button x:Name="Scan" Content="[[clean.rescan]]"/><Button x:Name="Dl" Content="[[clean.downloads]]"/><Button x:Name="Dk" Content="[[clean.docker]]"/><Button x:Name="WinFiles" Content="[[windows.files]]" ToolTip="[[windows.files.tip]]" Visibility="Collapsed"/></DockPanel>
             <TextBlock x:Name="Total" DockPanel.Dock="Bottom" FontWeight="SemiBold" Margin="0,10,0,0"/>
             <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="List" Margin="0,0,8,0"/></ScrollViewer></DockPanel></TabItem>
           <TabItem><DockPanel>
@@ -169,7 +169,7 @@
               <GridViewColumn Header="[[col.note]]" Width="230" CellTemplate="{StaticResource InfoCell}"/></GridView></ListView.View></ListView></DockPanel></TabItem>
           <TabItem><DockPanel>
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="[[startup.hint]]"/>
-            <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"><Button x:Name="StartSave" Style="{StaticResource Main}" Content="[[startup.save]]"/></WrapPanel>
+            <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"><Button x:Name="StartSave" Style="{StaticResource Main}" Content="[[startup.save]]"/><Button x:Name="WinStartup" Content="[[windows.startup]]" Visibility="Collapsed"/></WrapPanel>
             <ListView x:Name="Startup"><ListView.View><GridView><GridViewColumn Width="42" CellTemplate="{StaticResource PickCell}"/>
               <GridViewColumn Header="[[col.program]]" Width="280" CellTemplate="{StaticResource NameCell}"/><GridViewColumn Header="[[col.file]]" Width="430" CellTemplate="{StaticResource InfoCell}"/></GridView></ListView.View></ListView></DockPanel></TabItem>
           <TabItem><DockPanel>

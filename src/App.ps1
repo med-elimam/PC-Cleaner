@@ -51,7 +51,7 @@ $ui.Language.SelectedIndex = [array]::IndexOf($langs, $Lang)
 $ui.Language.Add_SelectionChanged({
     $to = $ui.Language.SelectedItem.Tag; if ($to -eq $Lang) { return }
     if ($script:busy) { Write-Log (T 'wait'); $ui.Language.SelectedIndex = [array]::IndexOf($langs, $Lang); return }
-    [void](New-Item 'HKCU:\Software\PC Cleaner' -Force); Set-ItemProperty 'HKCU:\Software\PC Cleaner' Lang $to
+    if ($SettingsDir) { [IO.File]::WriteAllText((Join-Path $SettingsDir 'Lang.txt'), $to) } else { [void](New-Item 'HKCU:\Software\PC Cleaner' -Force); Set-ItemProperty 'HKCU:\Software\PC Cleaner' Lang $to }
     $global:Relaunch = $true; $win.Close()
 })
 
@@ -125,6 +125,10 @@ foreach ($it in $script:Rules) {
     $rows[$it.Id] = [pscustomobject]@{ Row=$row; Check=$cb; Size=$size; Bytes=0L; Title=$title; On=$it.On }
 }
 if (-not (Test-DockerPresent)) { $ui.Dk.Visibility = 'Collapsed' }
+# The Store edition has no administrator rights, so these two open the page in Windows that does the job.
+if ($script:Store) { $ui.WinFiles.Visibility = 'Visible'; $ui.WinStartup.Visibility = 'Visible'; $ui.Weekly.ToolTip = T 'weekly.tip.store' }
+$ui.WinFiles.Add_Click({ Write-Log (T 'windows.files.log'); Start-Process explorer.exe 'ms-settings:storagesense' })
+$ui.WinStartup.Add_Click({ Start-Process explorer.exe 'ms-settings:startupapps' })
 function Start-Scan {
     # The slow rule (old project packages) is measured separately so the rest is ready within seconds.
     Write-Log (T 'scan.start')
@@ -240,7 +244,6 @@ $ui.Tabs.Add_SelectionChanged({ param($s, $e)
     switch ($ui.Tabs.SelectedIndex) { 2 { Show-Memory } 3 { Show-Startup } 4 { if (-not $ui.Programs.ItemsSource) { Load-List 'prog' 'Get-Programs' $ui.Programs } } } })
 
 # ---- Weekly check ----
-if ($script:Store) { $ui.Weekly.Visibility = 'Collapsed' }
 $ui.Weekly.IsEnabled = $false
 $ui.Weekly.Add_Click({
     $ui.Weekly.IsEnabled = $false
@@ -306,7 +309,7 @@ function Save-Tabs {
 $win.Add_ContentRendered({
     if ($Splash) { $Splash.Close() }
     [void]$win.Activate(); Update-Bars; $timer.Start(); Start-Scan
-    Start-Work 'weekly' '$t = Get-ScheduledTask -TaskName $a[0] -ErrorAction SilentlyContinue; $q.Enqueue([bool]($t -and $t.Actions[0].Execute -eq $a[1]))' @($taskName, $AppExe) { param($x) $ui.Weekly.IsChecked = $x } { $ui.Weekly.IsEnabled = $true }
+    Start-Work 'weekly' '$q.Enqueue((Get-WeeklyCheck $a[0] $a[1]))' @($taskName, $AppExe) { param($x) $ui.Weekly.IsChecked = $x } { $ui.Weekly.IsEnabled = $true }
 })
 $win.Add_Closing({ param($s, $e) if ($script:busy -and -not (Ask (T 'closing'))) { $e.Cancel = $true } })
 [void]$win.ShowDialog()

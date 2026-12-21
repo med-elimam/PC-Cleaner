@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $top = Split-Path (Split-Path $PSScriptRoot); $pkg = "$top\obj\store"; $out = "$top\dist\PC-Cleaner-Store.msix"
 [void](New-Item -ItemType Directory -Force "$pkg\Assets", "$pkg\lang")
-& "$top\build.ps1" -Version $Version -Out "$pkg\PC Cleaner.exe"
+& "$top\build.ps1" -Version $Version -Out "$pkg\PC Cleaner.exe"; Copy-Item "$pkg\PC Cleaner.exe" "$pkg\PC Cleaner Watch.exe" -Force
 Copy-Item "$top\src\App.ps1", "$top\src\Engine.ps1", "$top\src\MainWindow.xaml" $pkg -Force; Copy-Item "$top\src\lang\*.json" "$pkg\lang" -Force
 
 $xml = [IO.File]::ReadAllText("$PSScriptRoot\AppxManifest.xml")

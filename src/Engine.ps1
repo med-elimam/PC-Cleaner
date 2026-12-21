@@ -275,7 +275,27 @@ function Set-Startup($Rows, [scriptblock]$Log) {
 }
 
 # ---- Weekly check ----
+# The Store edition uses the startup task from its package, because Windows removes that together with the program.
+function Wait-Windows($Operation, [type]$Type) {
+    $m = [WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1
+    $t = $m.MakeGenericMethod($Type).Invoke($null, @($Operation)); if (-not $t.Wait(20000)) { throw 'timeout' }; $t.Result
+}
+function Get-StoreTask {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    [void][Windows.ApplicationModel.StartupTask, Windows.ApplicationModel, ContentType = WindowsRuntime]
+    Wait-Windows ([Windows.ApplicationModel.StartupTask]::GetAsync('WeeklyCheck')) ([Windows.ApplicationModel.StartupTask])
+}
+function Get-WeeklyCheck([string]$Name, [string]$Exe) {
+    if ($script:Store) { return [bool]("$((Get-StoreTask).State)" -like 'Enabled*') }
+    $t = Get-ScheduledTask -TaskName $Name -ErrorAction SilentlyContinue; [bool]($t -and $t.Actions[0].Execute -eq $Exe)
+}
 function Set-WeeklyCheck([bool]$On, [string]$Name, [string]$Exe) {
+    if ($script:Store) {
+        $t = Get-StoreTask; if (-not $On) { $t.Disable(); return (T 'weekly.off') }
+        $state = Wait-Windows ($t.RequestEnableAsync()) ([Windows.ApplicationModel.StartupTaskState])
+        if ("$state" -notlike 'Enabled*') { throw (T 'weekly.blocked') }
+        return (T 'weekly.on.store')
+    }
     if (-not $On) { Unregister-ScheduledTask -TaskName $Name -Confirm:$false -ErrorAction Stop; return (T 'weekly.off') }
     $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Saturday -At '18:00'
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries

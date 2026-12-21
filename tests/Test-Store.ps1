@@ -45,9 +45,28 @@ for ($i = 0; $i -lt 40 -and -not $go.Current.IsEnabled; $i++) { Start-Sleep 1 };
 $box = Find-Named 'Language' 5; $box.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
 (Find-Named $ar['lang.name'] 5 $box).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
 Check 'opens again in Arabic' (Find-Named $ar['clean.go']); Start-Sleep 5; Save-Screen 'arabic'
-Check 'settings reach the real registry' ((Get-ItemProperty 'HKCU:\Software\PC Cleaner' -ErrorAction SilentlyContinue).Lang -eq 'ar')
+
+'Weekly check'
+$week = Find-Named $ar['weekly'] 20
+$tick = { $by = New-Object Windows.Automation.PropertyCondition $auto::ControlTypeProperty, ([Windows.Automation.ControlType]::CheckBox); @($auto::RootElement.FindFirst('Children', (New-Object Windows.Automation.PropertyCondition $auto::NameProperty, 'PC Cleaner')).FindAll('Descendants', $by)) }
+$boxes = & $tick; $w = $boxes | Where-Object { $_.Current.Name -eq $ar['weekly'] -or $_.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition $auto::NameProperty, $ar['weekly'])) } | Select-Object -First 1
+Check 'the weekly box is there' $w
+if ($w) { Invoke-Button $w; Start-Sleep 4; Save-Screen 'weekly'; Check 'the weekly check can be turned on' ("$($w.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState)" -eq 'On') }
+
+'Startup list'
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; Set-ItemProperty $run 'pcc-test' 'notepad.exe'
+Invoke-Button (Find-Named $ar['tab.startup'] 5); $c = Find-Named 'pcc-test' 15; Start-Sleep 1
+$c = (& $tick) | Where-Object { $_.Current.Name -eq 'pcc-test' } | Select-Object -First 1; Check 'the test program is listed' $c
+if ($c) { Invoke-Button $c; Save-Screen 'startup'; Invoke-Button (Find-Named $ar['startup.save'] 5); Start-Sleep 4 }
+$v = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' -ErrorAction SilentlyContinue).'pcc-test'
+Check 'Windows itself sees it turned off' ($v -and $v[0] -eq 3)
+Check 'the button for all users is shown' (Find-Named $ar['windows.startup'] 3)
+
+'Speed'
+$sw = [Diagnostics.Stopwatch]::StartNew(); $all = [PcWalk]::Tree('C:\', 50MB); '        whole disk without administrator rights: {0:N0} files, {1:N1} GB in {2:N0} seconds' -f [PcWalk]::Count, ($all.Size / 1GB), $sw.Elapsed.TotalSeconds
 
 'Remove'
 Get-Process 'PC Cleaner' -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.CloseMainWindow() }; Start-Sleep 3
 Remove-AppxPackage $p.PackageFullName; Check 'removed' (-not (Get-AppxPackage Test.PCCleaner))
+Check 'nothing is left behind' (-not (Test-Path 'HKCU:\Software\PC Cleaner') -and -not (Test-Path "$env:LOCALAPPDATA\Packages\$($p.PackageFamilyName)\LocalState"))
 exit $script:failed
