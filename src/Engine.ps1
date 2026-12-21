@@ -348,6 +348,15 @@ function Get-DiskTree([string]$Drive, [string]$AppExe, [scriptblock]$Log) {
         } catch { & $Log (T 'full.denied') }
         finally { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
     }
+    if ($script:Store -and $env:SystemRoot.StartsWith($root, 'OrdinalIgnoreCase')) {
+        # Nothing in the Windows folder can be cleaned from here, so its size is worked out instead of opening all its files.
+        $t = [PcWalk]::Tree($root, 50MB, $env:SystemRoot); $rest = $info.TotalSize - $info.TotalFreeSpace - $t.Size
+        if ($rest -gt 0) {
+            $w = New-Object Node; $w.Name = T 'full.windows'; $w.Path = $env:SystemRoot; $w.Size = $rest; $t.Size += $rest
+            $i = 0; while ($i -lt $t.Kids.Count -and $t.Kids[$i].Size -gt $rest) { $i++ }; $t.Kids.Insert($i, $w)
+        }
+        return $t
+    }
     [PcWalk]::Tree($root, 50MB)
 }
 # Only personal files may be moved to the bin from the full scan.

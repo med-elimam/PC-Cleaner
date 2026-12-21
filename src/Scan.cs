@@ -92,7 +92,9 @@ public static class PcWalk {
   }
   // Whole-disk scan: many threads share one list of folders, because the wait is for the disk, not the processor.
   // Keeps folders/files of at least min bytes in the tree.
-  public static Node Tree(string root, long min) {
+  public static Node Tree(string root, long min) { return Tree(root, min, null); }
+  // skip: a folder that is left out, by full path.
+  public static Node Tree(string root, long min, string skip) {
     Count = 0; var top = new Node { Name = root, Path = root, IsDir = true };
     var work = new System.Collections.Concurrent.ConcurrentStack<Node>(); work.Push(top); int pending = 1;
     var threads = new Thread[24];
@@ -104,7 +106,7 @@ public static class PcWalk {
           try {
             int files = 0;
             foreach (var e in List(n.Path)) {
-              if (e.IsDir) { if (!e.Link) { var k = new Node { Name = e.Name, Path = e.Path, IsDir = true }; n.Kids.Add(k); Interlocked.Increment(ref pending); work.Push(k); } continue; }
+              if (e.IsDir) { if (!e.Link && !String.Equals(e.Path, skip, StringComparison.OrdinalIgnoreCase)) { var k = new Node { Name = e.Name, Path = e.Path, IsDir = true }; n.Kids.Add(k); Interlocked.Increment(ref pending); work.Push(k); } continue; }
               files++; n.Size += e.Size;
               if (e.Size >= min) n.Kids.Add(new Node { Name = e.Name, Path = e.Path, Size = e.Size });
             }

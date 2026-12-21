@@ -63,10 +63,9 @@ Check 'Windows itself sees it turned off' ($v -and $v[0] -eq 3)
 Check 'the button for all users is shown' (Find-Named $ar['windows.startup'] 3)
 
 'Speed'
-# Stops after a minute: the count per second is what matters.
-$ps = [PowerShell]::Create(); [void]$ps.AddScript('[PcWalk]::Tree("C:\\", 50MB)'); $sw = [Diagnostics.Stopwatch]::StartNew(); $job = $ps.BeginInvoke()
-while (-not $job.IsCompleted -and $sw.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 200 }
-'        disk map without administrator rights: {0:N0} files in {1:N0} seconds, finished: {2}' -f [PcWalk]::Count, $sw.Elapsed.TotalSeconds, $job.IsCompleted
+# On the second disk of the build server: small enough to finish. Checks the total and the skipped folder.
+$sw = [Diagnostics.Stopwatch]::StartNew(); $a = [PcWalk]::Tree($top, 1); $b = [PcWalk]::Tree($top, 1, "$top\src"); $s = [PcWalk]::Tree("$top\src", 1)
+Check ('a skipped folder is left out ({0:N0} files)' -f [PcWalk]::Count) ($a.Size - $b.Size -eq $s.Size -and $s.Size -gt 0)
 
 'Remove'
 Get-Process 'PC Cleaner' -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.CloseMainWindow() }; Start-Sleep 3

@@ -94,6 +94,7 @@
 
   "full.running": "Scanning: {0:N0} files so far. You can keep using the other pages.",
   "full.end": "Disk scan finished.",
+  "full.windows": "Windows and protected files",
   "full.rest": "Items smaller than 50 MB",
   "full.top": "The 100 largest files on the disk",
   "full.ask": "Move this to the Recycle Bin?\n\n{0}\n{1}",
