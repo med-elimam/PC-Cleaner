@@ -286,7 +286,7 @@ function Get-StoreTask {
     Wait-Windows ([Windows.ApplicationModel.StartupTask]::GetAsync('WeeklyCheck')) ([Windows.ApplicationModel.StartupTask])
 }
 function Get-WeeklyCheck([string]$Name, [string]$Exe) {
-    if ($script:Store) { return [bool]("$((Get-StoreTask).State)" -like 'Enabled*') }
+    if ($script:Store) { try { return [bool]("$((Get-StoreTask).State)" -like 'Enabled*') } catch { return $false } }
     $t = Get-ScheduledTask -TaskName $Name -ErrorAction SilentlyContinue; [bool]($t -and $t.Actions[0].Execute -eq $Exe)
 }
 function Set-WeeklyCheck([bool]$On, [string]$Name, [string]$Exe) {
