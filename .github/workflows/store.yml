@@ -19,19 +19,24 @@ jobs:
         shell: powershell
     steps:
       - uses: actions/checkout@v7
-      - name: Build and use a test package
-        run: |
-          .\packaging\store\build.ps1
-          .\tests\Test-Store.ps1
       - name: Pictures for the Store page
         run: |
+          .\packaging\store\build.ps1
           $out = "$PWD\obj\store-pictures"; [void](New-Item -ItemType Directory -Force $out)
           foreach ($lang in 'en', 'ar') { foreach ($theme in 'light', 'dark') {
             $env:PCC_LANG = $lang; $env:PCC_THEME = $theme
             $p = Start-Process "$PWD\obj\store\PC Cleaner.exe" -ArgumentList "-Snapshot `"$out\$lang-$theme-`" `"C:\Program Files\PostgreSQL`"" -PassThru
-            if (-not $p.WaitForExit(170000)) { $p.Kill(); throw "$lang $theme" }
+            if (-not $p.WaitForExit(75000)) {
+              Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $s = [Windows.Forms.SystemInformation]::VirtualScreen
+              $b = New-Object Drawing.Bitmap $s.Width, $s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save("$out\stuck.png")
+              $p.Kill(); throw "$lang $theme"
+            }
             Get-Content "$out\$lang-$theme-.log" -Encoding UTF8
           } }
+      - name: Build and use a test package
+        run: |
+          .\packaging\store\build.ps1
+          .\tests\Test-Store.ps1
       - name: Build the package for the Store
         if: github.event_name == 'workflow_dispatch'
         env:
