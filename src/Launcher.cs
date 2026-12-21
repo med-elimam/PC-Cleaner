@@ -58,13 +58,15 @@ static class Launcher {
   // ---- One permission prompt ----
   // The program starts without permission, so extra clicks end here instead of each opening its own prompt.
   static int StartOnce(string me, string[] a, bool ar) {
-    bool remove = a.Contains("/uninstall"), setup = !remove && !Same(me, Exe);
+    // Where the program lives once it has permission. Exe is the place without it.
+    string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PC Cleaner", "PC Cleaner.exe");
+    bool remove = a.Contains("/uninstall"), setup = !remove && !Same(me, exe);
     if (!remove && !setup && IsOpen()) { Front(); return 0; }
     bool mine; var gate = new Mutex(true, "PC-Cleaner-start", out mine); if (!mine) return 0;   // another click is already waiting for permission
     using (var splash = a.Contains("/quiet") ? null : Splash(ar)) {
       var known = a.Where(x => x == "/uninstall" || x == "/quiet" || x == "-Watch");
       try {
-        using (var p = Process.Start(new ProcessStartInfo(setup || remove ? me : Exe, string.Join(" ", known)) { UseShellExecute = true, Verb = "runas" })) {
+        using (var p = Process.Start(new ProcessStartInfo(setup || remove ? me : exe, string.Join(" ", known)) { UseShellExecute = true, Verb = "runas" })) {
           if (splash != null) splash.TopMost = false;
           // Stay until the window is open, so late clicks find it.
           if (remove) p.WaitForExit(); else for (int i = 0; i < 300 && !IsOpen(); i++) { Application.DoEvents(); Thread.Sleep(100); if (a.Contains("/quiet") && p.HasExited) break; if (!setup && p.HasExited) break; }

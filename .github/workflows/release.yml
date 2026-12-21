@@ -1,4 +1,4 @@
-name: Release
+name: Release build
 on:
   push:
     tags: ['v*']
@@ -11,7 +11,7 @@ jobs:
     needs: test
     runs-on: windows-2022
     permissions:
-      contents: write
+      contents: read
       id-token: write
       attestations: write
     steps:
@@ -24,8 +24,8 @@ jobs:
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/PC-Cleaner-Setup.exe
-      - name: Publish
-        shell: powershell
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist\PC-Cleaner-Setup.exe dist\SHA256SUMS.txt --title "PC Cleaner $env:GITHUB_REF_NAME" --notes-file docs\release-notes.md; exit $LASTEXITCODE
+      # The maintainer downloads this tested, attested file and publishes the release.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist
