@@ -2,7 +2,7 @@ name: winget
 on:
   workflow_dispatch:
   push:
-    paths: ['packaging/winget/**', '.github/workflows/winget.yml']
+    paths: ['packaging/winget/**', '.github/workflows/winget.yml', '.gitattributes']
 permissions:
   contents: read
 jobs:
