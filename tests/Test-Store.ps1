@@ -54,7 +54,7 @@ Check 'the weekly box is there' $w
 if ($w) { Invoke-Button $w; Start-Sleep 4; Save-Screen 'weekly'; Check 'the weekly check can be turned on' ("$($w.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState)" -eq 'On') }
 
 'Startup list'
-$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; Set-ItemProperty $run 'pcc-test' 'notepad.exe'
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; if (-not (Test-Path $run)) { [void](New-Item $run -Force) }; Set-ItemProperty $run 'pcc-test' 'notepad.exe'
 Invoke-Button (Find-Named $ar['tab.startup'] 5); $c = Find-Named 'pcc-test' 15; Start-Sleep 1
 $c = (& $tick) | Where-Object { $_.Current.Name -eq 'pcc-test' } | Select-Object -First 1; Check 'the test program is listed' $c
 if ($c) { Invoke-Button $c; Save-Screen 'startup'; Invoke-Button (Find-Named $ar['startup.save'] 5); Start-Sleep 4 }
