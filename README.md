@@ -32,7 +32,7 @@
 Works on 64-bit Windows 10 and 11. One small file, nothing else to install.
 
 > [!NOTE]
-> Windows may show "Windows protected your PC" because the program is not code-signed. Choose **More info > Run anyway**, or [build it yourself](#build-from-source).
+> PC Cleaner is new and not code-signed, so you may be warned twice. In the browser choose **Keep** next to the download. If Windows shows "Windows protected your PC", choose **More info > Run anyway**. You can also [check the file](#faq) or [build it yourself](#build-from-source).
 
 ## Features
 

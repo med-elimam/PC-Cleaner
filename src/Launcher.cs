@@ -1,6 +1,6 @@
 ﻿using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.Linq; using System.Reflection;
 using System.Management.Automation; using System.Management.Automation.Runspaces; using System.Text.RegularExpressions; using System.Threading; using System.Windows.Forms;
-using Microsoft.Win32;
+using Microsoft.Win32; using System.Runtime.InteropServices;
 
 // One file: installs itself on first run, then hosts the interface in its own process.
 static class Launcher {
@@ -25,18 +25,18 @@ static class Launcher {
     bool ar = Lang() == "ar";
     try {
       // /quiet: no questions and no window, for scripts and package managers.
-      bool quiet = a.Contains("/quiet");
+      bool quiet = a.Contains("/quiet"), test = a.Length >= 2 && a[0] == "-Snapshot"; string me = Assembly.GetExecutingAssembly().Location;
+      if (!test && !Admin && CanElevate()) return StartOnce(me, a, ar);
       if (a.Contains("/uninstall")) {
         string ask = ar ? "إزالة PC Cleaner من هذا الحاسوب؟" : "Remove PC Cleaner from this computer?";
         if (!quiet && MessageBox.Show(ask, "PC Cleaner", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, Rtl(ar)) != DialogResult.Yes) return 0;
         Uninstall(); return 0;
       }
-      string me = Assembly.GetExecutingAssembly().Location; bool test = a.Length >= 2 && a[0] == "-Snapshot";
       if (!test && !String.Equals(me, Exe, StringComparison.OrdinalIgnoreCase)) {
-        Install(me); if (!quiet) Process.Start(Exe); return 0;
+        Install(me, ar); if (!quiet) Process.Start(Exe); return 0;
       }
-      bool first = true; Mutex one = test ? null : new Mutex(true, "PC-Cleaner-single", out first);
-      if (!first) { MessageBox.Show(ar ? "البرنامج مفتوح بالفعل." : "PC Cleaner is already open.", "PC Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Information, 0, Rtl(ar)); return 0; }
+      bool first = true; Mutex one = null;
+      if (!test) { if (IsOpen()) { Front(); return 0; } one = new Mutex(true, "PC-Cleaner-single", out first); if (!first) { Front(); return 0; } }
       string dir = test ? Path.GetDirectoryName(me) : Dir; Extract(dir);
       var splash = test ? null : Splash(ar);
       Environment.SetEnvironmentVariable("PSExecutionPolicyPreference", "Bypass");   // this process only
@@ -54,6 +54,40 @@ static class Launcher {
       }
     } catch (Exception e) { MessageBox.Show(e.GetBaseException().Message, "PC Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
   }
+
+  // ---- One permission prompt ----
+  // The program starts without permission, so extra clicks end here instead of each opening its own prompt.
+  static int StartOnce(string me, string[] a, bool ar) {
+    bool remove = a.Contains("/uninstall"), setup = !remove && !Same(me, Exe);
+    if (!remove && !setup && IsOpen()) { Front(); return 0; }
+    bool mine; var gate = new Mutex(true, "PC-Cleaner-start", out mine); if (!mine) return 0;   // another click is already waiting for permission
+    using (var splash = a.Contains("/quiet") ? null : Splash(ar)) {
+      var known = a.Where(x => x == "/uninstall" || x == "/quiet" || x == "-Watch");
+      try {
+        using (var p = Process.Start(new ProcessStartInfo(setup || remove ? me : Exe, string.Join(" ", known)) { UseShellExecute = true, Verb = "runas" })) {
+          if (splash != null) splash.TopMost = false;
+          // Stay until the window is open, so late clicks find it.
+          if (remove) p.WaitForExit(); else for (int i = 0; i < 300 && !IsOpen(); i++) { Application.DoEvents(); Thread.Sleep(100); if (a.Contains("/quiet") && p.HasExited) break; if (!setup && p.HasExited) break; }
+        }
+      } catch (System.ComponentModel.Win32Exception e) { if (e.NativeErrorCode != 1223) throw; }   // 1223: the user chose No
+    }
+    GC.KeepAlive(gate); return 0;
+  }
+  static bool Same(string x, string y) {
+    if (String.Equals(x, y, StringComparison.OrdinalIgnoreCase)) return true;
+    return File.Exists(y) && new FileInfo(x).Length == new FileInfo(y).Length && File.ReadAllBytes(x).SequenceEqual(File.ReadAllBytes(y));
+  }
+  static bool IsOpen() {
+    try { Mutex m; if (!Mutex.TryOpenExisting("PC-Cleaner-single", out m)) return false; m.Dispose(); return true; }
+    catch (UnauthorizedAccessException) { return true; }   // it exists, with administrator rights
+  }
+  [DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32")] static extern bool ShowWindowAsync(IntPtr h, int c);
+  [DllImport("user32")] static extern bool IsIconic(IntPtr h);
+  static void Front() { foreach (var p in Process.GetProcessesByName("PC Cleaner")) { var h = p.MainWindowHandle; if (h != IntPtr.Zero) { if (IsIconic(h)) ShowWindowAsync(h, 9); SetForegroundWindow(h); } } }
+  [DllImport("advapi32")] static extern bool GetTokenInformation(IntPtr token, int kind, out int value, int size, out int used);
+  // True for an administrator whose programs start with normal rights. Standard accounts are not asked at start.
+  static bool CanElevate() { int kind, n; using (var u = System.Security.Principal.WindowsIdentity.GetCurrent()) return GetTokenInformation(u.Token, 18, out kind, 4, out n) && kind == 3; }
 
   // The saved choice, else Arabic when it is one of the languages set up in Windows, else English.
   static string Lang() {
@@ -73,9 +107,9 @@ static class Launcher {
     Directory.CreateDirectory(Path.Combine(dir, "lang"));
     foreach (var n in Parts()) using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(n)) using (var f = File.Create(Path.Combine(dir, n.Replace('/', '\\')))) s.CopyTo(f);
   }
-  static void Install(string me) {
+  static void Install(string me, bool ar) {
     Directory.CreateDirectory(Dir);
-    CloseOthers();
+    if (!CloseOthers()) throw new IOException(ar ? "البرنامج ما زال مفتوحًا. أغلقه ثم افتح ملف التثبيت مرة أخرى." : "PC Cleaner is still open. Close it, then open the installer again.");
     File.Copy(me, Exe, true);
     // Left by previous versions. Docker backups stay where they are.
     foreach (var old in new[] { "Scan.cs", "Mft.cs", "MftScan.ps1" }) Remove(Path.Combine(UserDir, old));
@@ -92,7 +126,15 @@ static class Launcher {
       k.SetValue("UninstallString", "\"" + Exe + "\" /uninstall"); k.SetValue("QuietUninstallString", "\"" + Exe + "\" /uninstall /quiet"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1);
     }
   }
-  static void CloseOthers() { foreach (var p in Process.GetProcessesByName("PC Cleaner")) if (p.Id != Process.GetCurrentProcess().Id) { p.CloseMainWindow(); p.WaitForExit(8000); } }
+  // Asks again while it waits, because a program that is just opening has no window to close yet.
+  static bool CloseOthers() {
+    bool all = true;
+    foreach (var p in Process.GetProcessesByName("PC Cleaner")) if (p.Id != Process.GetCurrentProcess().Id) {
+      int i = 0; while (i++ < 30 && !p.HasExited) { p.Refresh(); p.CloseMainWindow(); p.WaitForExit(500); }
+      all &= p.HasExited;
+    }
+    return all;
+  }
   // Removes only what Install and Extract created. Docker backups stay.
   static void Uninstall() {
     CloseOthers();

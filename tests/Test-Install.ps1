@@ -51,6 +51,14 @@ $item = Find-Named $box $ar['lang.name'] 5; $item.GetCurrentPattern([Windows.Aut
 Check 'it opens again in Arabic' (Find-Named $auto::RootElement $ar['clean.go'])
 Check 'still one program, without a new start' (@(Get-Process 'PC Cleaner').Count -eq 1)
 
+'Opening it again and again'
+$first = (Get-Process 'PC Cleaner').Id
+$again = 1..4 | ForEach-Object { Start-Process $exe -PassThru }; $again | ForEach-Object { [void]$_.WaitForExit(15000) }
+Check 'extra starts end by themselves' (-not ($again | Where-Object { -not $_.HasExited }))
+Check 'the first window stays' ((Get-Process 'PC Cleaner').Id -eq $first)
+Check 'the installer replaces an open copy' ((Invoke-Exe "$top\dist\PC-Cleaner-Setup.exe" '/quiet') -eq 0 -and -not (Get-Process 'PC Cleaner' -ErrorAction SilentlyContinue))
+[void](Start-Process $exe); [void](Find-Named $auto::RootElement $ar['clean.go'])
+
 'Uninstall'
 Check 'uninstaller ends normally' ((Invoke-Exe $exe '/uninstall /quiet') -eq 0)
 for ($i = 0; $i -lt 20 -and (Test-Path $dir); $i++) { Start-Sleep 1 }

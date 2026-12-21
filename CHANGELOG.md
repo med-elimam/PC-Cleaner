@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- Windows asks for permission once, however many times the file is clicked
+- Opening the program again brings its window to the front
+- The installer waits for an open copy to close instead of failing
+
 ## 1.0.0
 
 First public release.

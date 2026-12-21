@@ -1,7 +1,5 @@
 ﻿# Draws the icon and builds the single-file program. Needs nothing beyond Windows itself.
-#   -Level highestAvailable  administrators are asked for permission once, at start (default)
-#   -Level asInvoker         no permission prompt, handy while developing
-param([string]$Version = '1.0.0', [string]$Out, [string]$Level = 'highestAvailable')
+param([string]$Version = '1.0.1', [string]$Out)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $src = Join-Path $PSScriptRoot 'src'
@@ -28,10 +26,10 @@ foreach ($x in $png) { $w.Write([byte[]]$x) }; $w.Close(); [IO.File]::WriteAllBy
 @'
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="LEVEL" uiAccess="false"/></requestedPrivileges></security></trustInfo>
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security></trustInfo>
   <application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings><dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true</dpiAware></windowsSettings></application>
 </assembly>
-'@.Replace('LEVEL', $Level) | Set-Content "$d\app.manifest" -Encoding UTF8
+'@ | Set-Content "$d\app.manifest" -Encoding UTF8
 
 "using System.Reflection; [assembly: AssemblyTitle(`"PC Cleaner`")] [assembly: AssemblyProduct(`"PC Cleaner`")] [assembly: AssemblyCompany(`"Mohamed Elimam`")] [assembly: AssemblyCopyright(`"MIT License`")] [assembly: AssemblyVersion(`"$Version.0`")]" |
     Set-Content "$d\Info.cs" -Encoding UTF8
