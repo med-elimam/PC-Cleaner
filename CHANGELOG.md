@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Fixed "the process cannot access the file" when installing over an open copy
+- Quiet install and uninstall report success or failure, for winget
+
 ## 1.0.1
 
 - Windows asks for permission once, however many times the file is clicked

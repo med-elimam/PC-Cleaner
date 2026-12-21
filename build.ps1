@@ -1,5 +1,5 @@
 ﻿# Draws the icon and builds the single-file program. Needs nothing beyond Windows itself.
-param([string]$Version = '1.0.1', [string]$Out)
+param([string]$Version = '1.0.2', [string]$Out)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $src = Join-Path $PSScriptRoot 'src'

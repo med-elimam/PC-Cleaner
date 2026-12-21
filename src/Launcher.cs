@@ -52,7 +52,7 @@ static class Launcher {
           GC.KeepAlive(one); Environment.Exit(0);   // also ends any scan still running
         }
       }
-    } catch (Exception e) { MessageBox.Show(e.GetBaseException().Message, "PC Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
+    } catch (Exception e) { if (a.Contains("/quiet")) return 1; MessageBox.Show(e.GetBaseException().Message, "PC Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
   }
 
   // ---- One permission prompt ----
@@ -62,18 +62,18 @@ static class Launcher {
     string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PC Cleaner", "PC Cleaner.exe");
     bool remove = a.Contains("/uninstall"), setup = !remove && !Same(me, exe);
     if (!remove && !setup && IsOpen()) { Front(); return 0; }
-    bool mine; var gate = new Mutex(true, "PC-Cleaner-start", out mine); if (!mine) return 0;   // another click is already waiting for permission
+    int code = 0; bool mine; var gate = new Mutex(true, "PC-Cleaner-start", out mine); if (!mine) return 0;   // another click is already waiting for permission
     using (var splash = a.Contains("/quiet") ? null : Splash(ar)) {
       var known = a.Where(x => x == "/uninstall" || x == "/quiet" || x == "-Watch");
       try {
         using (var p = Process.Start(new ProcessStartInfo(setup || remove ? me : exe, string.Join(" ", known)) { UseShellExecute = true, Verb = "runas" })) {
           if (splash != null) splash.TopMost = false;
           // Stay until the window is open, so late clicks find it.
-          if (remove) p.WaitForExit(); else for (int i = 0; i < 300 && !IsOpen(); i++) { Application.DoEvents(); Thread.Sleep(100); if (a.Contains("/quiet") && p.HasExited) break; if (!setup && p.HasExited) break; }
+          if (remove || a.Contains("/quiet")) { p.WaitForExit(); code = p.ExitCode; } else for (int i = 0; i < 300 && !IsOpen(); i++) { Application.DoEvents(); Thread.Sleep(100); if (!setup && p.HasExited) break; }
         }
-      } catch (System.ComponentModel.Win32Exception e) { if (e.NativeErrorCode != 1223) throw; }   // 1223: the user chose No
+      } catch (System.ComponentModel.Win32Exception e) { if (e.NativeErrorCode != 1223) throw; code = 1223; }   // the user chose No
     }
-    GC.KeepAlive(gate); return 0;
+    GC.KeepAlive(gate); return code;
   }
   static bool Same(string x, string y) {
     if (String.Equals(x, y, StringComparison.OrdinalIgnoreCase)) return true;
@@ -111,8 +111,13 @@ static class Launcher {
   }
   static void Install(string me, bool ar) {
     Directory.CreateDirectory(Dir);
-    if (!CloseOthers()) throw new IOException(ar ? "البرنامج ما زال مفتوحًا. أغلقه ثم افتح ملف التثبيت مرة أخرى." : "PC Cleaner is still open. Close it, then open the installer again.");
-    File.Copy(me, Exe, true);
+    bool closed = CloseOthers();
+    // Windows or an antivirus may hold the file for a moment after the program closes.
+    for (int i = 0; ; i++) {
+      try { if (closed) { File.Copy(me, Exe, true); break; } } catch (IOException) { }
+      if (!closed || i >= 40) throw new IOException(ar ? "البرنامج ما زال مفتوحًا. أغلقه ثم افتح ملف التثبيت مرة أخرى." : "PC Cleaner is still open. Close it, then open the installer again.");
+      Thread.Sleep(250);
+    }
     // Left by previous versions. Docker backups stay where they are.
     foreach (var old in new[] { "Scan.cs", "Mft.cs", "MftScan.ps1" }) Remove(Path.Combine(UserDir, old));
     if (Admin) foreach (var old in new[] { "App.ps1", "Engine.ps1", "PC Cleaner.exe" }) Remove(Path.Combine(UserDir, old));
