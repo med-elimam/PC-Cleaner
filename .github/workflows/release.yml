@@ -1,0 +1,31 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: test
+    runs-on: windows-2022
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        shell: powershell
+        run: |
+          .\build.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v')
+          "$((Get-FileHash dist\PC-Cleaner-Setup.exe).Hash.ToLower())  PC-Cleaner-Setup.exe" | Set-Content dist\SHA256SUMS.txt -Encoding ASCII
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/PC-Cleaner-Setup.exe
+      - name: Publish
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist\PC-Cleaner-Setup.exe dist\SHA256SUMS.txt --title "PC Cleaner $env:GITHUB_REF_NAME" --notes-file docs\release-notes.md; exit $LASTEXITCODE

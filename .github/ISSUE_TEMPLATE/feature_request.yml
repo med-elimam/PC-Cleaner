@@ -1,0 +1,13 @@
+name: Feature request
+description: Suggest an improvement or a new cleaning rule
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what problem does it solve?
+    validations: { required: true }
+  - type: textarea
+    id: path
+    attributes:
+      label: For a cleaning rule, which folder, and is it created again automatically?

@@ -1,0 +1,34 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: .\build.ps1
+      - name: Engine tests
+        run: .\tests\Test-Engine.ps1
+      - name: Install, scan and uninstall
+        run: .\tests\Test-Install.ps1
+      - name: Window in every language and theme
+        run: .\tests\Test-Window.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-${{ matrix.os }}
+          path: obj/window
