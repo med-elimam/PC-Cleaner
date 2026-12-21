@@ -52,9 +52,9 @@ Works on 64-bit Windows 10 and 11. One small file, nothing else to install.
 <summary><b>More screenshots</b></summary>
 <br>
 
-| Disk map | Memory |
+| Disk map | Programs |
 | :---: | :---: |
-| <img src="assets/screenshots/en-light-1.png" alt="Disk map page"> | <img src="assets/screenshots/en-dark-2.png" alt="Memory page"> |
+| <img src="assets/screenshots/en-light-1.png" alt="Disk map page"> | <img src="assets/screenshots/en-light-4.png" alt="Programs page"> |
 
 </details>
 

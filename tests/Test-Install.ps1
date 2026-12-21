@@ -37,6 +37,20 @@ Check 'task registered' ($t.Actions[0].Execute -eq $exe -and $t.Actions[0].Argum
 [void](Set-WeeklyCheck $false $task $exe); Check 'task removed' (-not (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue))
 [void](Set-WeeklyCheck $true $task $exe)
 
+"Changing the language in the open window"
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$auto = [Windows.Automation.AutomationElement]
+function Find-Named($From, [string]$Name, [int]$Seconds = 40) {
+    $by = New-Object Windows.Automation.PropertyCondition $auto::NameProperty, $Name
+    for ($n = 0; $n -lt $Seconds; $n++) { $e = $From.FindFirst('Descendants', $by); if ($e) { return $e }; Start-Sleep 1 }
+}
+$ar = Read-Lang 'ar'; [void](Start-Process $exe)
+$box = Find-Named $auto::RootElement 'Language'; Check 'the installed program opens in English' ($box -and (Find-Named $auto::RootElement (T 'clean.go') 5))
+$box.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
+$item = Find-Named $box $ar['lang.name'] 5; $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+Check 'it opens again in Arabic' (Find-Named $auto::RootElement $ar['clean.go'])
+Check 'still one program, without a new start' (@(Get-Process 'PC Cleaner').Count -eq 1)
+
 'Uninstall'
 Check 'uninstaller ends normally' ((Invoke-Exe $exe '/uninstall /quiet') -eq 0)
 for ($i = 0; $i -lt 20 -and (Test-Path $dir); $i++) { Start-Sleep 1 }
