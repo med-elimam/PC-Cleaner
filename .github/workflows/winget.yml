@@ -1,0 +1,31 @@
+name: winget
+on:
+  workflow_dispatch:
+  push:
+    paths: ['packaging/winget/**', '.github/workflows/winget.yml']
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate
+        run: winget validate --manifest packaging/winget --disable-interactivity
+      - name: Install
+        run: |
+          winget settings --enable LocalManifestFiles
+          winget install --manifest packaging/winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Test-Path "$env:ProgramFiles\PC Cleaner\PC Cleaner.exe")) { throw 'not installed' }
+          winget list --name "PC Cleaner" --accept-source-agreements --disable-interactivity
+      - name: Uninstall
+        run: |
+          winget uninstall --name "PC Cleaner" --silent --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Start-Sleep 8
+          if (Test-Path "$env:ProgramFiles\PC Cleaner") { throw 'still installed' }
