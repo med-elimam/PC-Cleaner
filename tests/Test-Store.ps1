@@ -1,0 +1,51 @@
+﻿# Installs the Store package with a throwaway certificate and uses it. Runs only on the build server.
+if (-not $env:GITHUB_ACTIONS) { throw 'This test runs only on GitHub Actions.' }
+$ErrorActionPreference = 'Stop'
+$top = Split-Path $PSScriptRoot; $script:failed = 0; $pictures = "$top\obj\store-window"; [void](New-Item -ItemType Directory -Force $pictures)
+function Check([string]$Name, $Ok) { if ($Ok) { "  ok    $Name" } else { $script:failed++; "  FAIL  $Name" } }
+. "$top\src\Engine.ps1"; $en = $script:Text.Clone(); $ar = Read-Lang 'ar'
+
+'Install'
+$cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=PC Cleaner Test' -KeyUsage DigitalSignature -FriendlyName test -CertStoreLocation Cert:\CurrentUser\My -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
+[void](Export-Certificate $cert "$top\obj\test.cer"); [void](Import-Certificate "$top\obj\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople)
+Copy-Item "$top\dist\PC-Cleaner-Store.msix" "$top\obj\test.msix" -Force
+$tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
+& $tool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint "$top\obj\test.msix" | Out-Null; Check 'test signature' ($LASTEXITCODE -eq 0)
+Add-AppxPackage "$top\obj\test.msix"; $p = Get-AppxPackage Test.PCCleaner; Check "installed: $($p.PackageFullName)" $p
+
+'Window'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
+$auto = [Windows.Automation.AutomationElement]
+function Find-Named([string]$Name, [int]$Seconds = 40, $From = $auto::RootElement) {
+    $by = New-Object Windows.Automation.PropertyCondition $auto::NameProperty, $Name
+    for ($n = 0; $n -lt $Seconds; $n++) { $e = $From.FindFirst('Descendants', $by); if ($e) { return $e }; Start-Sleep 1 }
+}
+function Save-Screen([string]$Name) {
+    $s = [Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object Drawing.Bitmap $s.Width, $s.Height; $g = [Drawing.Graphics]::FromImage($b)
+    $g.CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save("$pictures\$Name.png"); $g.Dispose(); $b.Dispose()
+}
+function Invoke-Button($e) { $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+$old = "$env:TEMP\pc-cleaner-store-test.txt"; [IO.File]::WriteAllBytes($old, (New-Object byte[] 5MB))
+[IO.File]::SetCreationTime($old, (Get-Date).AddDays(-30)); [IO.File]::SetLastWriteTime($old, (Get-Date).AddDays(-30))
+Start-Process explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!App"
+$go = Find-Named $en['clean.go']; Check 'opens in English' $go
+for ($i = 0; $i -lt 40 -and -not $go.Current.IsEnabled; $i++) { Start-Sleep 1 }; Save-Screen 'english'
+Check 'items that need an administrator are left out' (-not (Find-Named $en['rule.wintemp'] 1) -and -not (Find-Named $en['rule.hiber'] 1))
+Check 'temporary files are listed' (Find-Named $en['rule.temp'] 1)
+
+'Cleaning the real files'
+Invoke-Button $go; $yes = Find-Named 'Yes' 10; if ($yes) { Invoke-Button $yes }
+for ($i = 0; $i -lt 40 -and [IO.File]::Exists($old); $i++) { Start-Sleep 1 }
+Check 'an old temporary file is really gone' (-not [IO.File]::Exists($old))
+for ($i = 0; $i -lt 40 -and -not $go.Current.IsEnabled; $i++) { Start-Sleep 1 }; Save-Screen 'cleaned'
+
+'Language and settings'
+$box = Find-Named 'Language' 5; $box.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
+(Find-Named $ar['lang.name'] 5 $box).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+Check 'opens again in Arabic' (Find-Named $ar['clean.go']); Start-Sleep 5; Save-Screen 'arabic'
+Check 'settings reach the real registry' ((Get-ItemProperty 'HKCU:\Software\PC Cleaner' -ErrorAction SilentlyContinue).Lang -eq 'ar')
+
+'Remove'
+Get-Process 'PC Cleaner' -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.CloseMainWindow() }; Start-Sleep 3
+Remove-AppxPackage $p.PackageFullName; Check 'removed' (-not (Get-AppxPackage Test.PCCleaner))
+exit $script:failed

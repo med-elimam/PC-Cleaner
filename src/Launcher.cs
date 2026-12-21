@@ -9,6 +9,9 @@ static class Launcher {
   static readonly string UserDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "PC-Cleaner");
   static readonly string Dir = Admin ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PC Cleaner") : UserDir;
   static readonly string Exe = Path.Combine(Dir, "PC Cleaner.exe");
+  // The Microsoft Store edition: Windows installs it, its files are read-only, and it never asks for administrator rights.
+  static readonly string Here = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+  static readonly bool Store = File.Exists(Path.Combine(Here, "AppxManifest.xml"));
   static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
   const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PC Cleaner";
 
@@ -26,18 +29,18 @@ static class Launcher {
     try {
       // /quiet: no questions and no window, for scripts and package managers.
       bool quiet = a.Contains("/quiet"), test = a.Length >= 2 && a[0] == "-Snapshot"; string me = Assembly.GetExecutingAssembly().Location;
-      if (!test && !Admin && CanElevate()) return StartOnce(me, a, ar);
-      if (a.Contains("/uninstall")) {
+      if (!test && !Store && !Admin && CanElevate()) return StartOnce(me, a, ar);
+      if (a.Contains("/uninstall") && !Store) {
         string ask = ar ? "إزالة PC Cleaner من هذا الحاسوب؟" : "Remove PC Cleaner from this computer?";
         if (!quiet && MessageBox.Show(ask, "PC Cleaner", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, Rtl(ar)) != DialogResult.Yes) return 0;
         Uninstall(); return 0;
       }
-      if (!test && !String.Equals(me, Exe, StringComparison.OrdinalIgnoreCase)) {
+      if (!test && !Store && !String.Equals(me, Exe, StringComparison.OrdinalIgnoreCase)) {
         Install(me, ar); if (!quiet) Process.Start(Exe); return 0;
       }
       bool first = true; Mutex one = null;
       if (!test) { if (IsOpen()) { Front(); return 0; } one = new Mutex(true, "PC-Cleaner-single", out first); if (!first) { Front(); return 0; } }
-      string dir = test ? Path.GetDirectoryName(me) : Dir; Extract(dir);
+      string dir = test || Store ? Here : Dir; if (!Store) Extract(dir);
       var splash = test ? null : Splash(ar);
       Environment.SetEnvironmentVariable("PSExecutionPolicyPreference", "Bypass");   // this process only
       var iss = InitialSessionState.CreateDefault(); iss.ApartmentState = ApartmentState.STA; iss.ThreadOptions = PSThreadOptions.UseCurrentThread;

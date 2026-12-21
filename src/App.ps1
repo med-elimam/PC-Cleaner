@@ -240,6 +240,7 @@ $ui.Tabs.Add_SelectionChanged({ param($s, $e)
     switch ($ui.Tabs.SelectedIndex) { 2 { Show-Memory } 3 { Show-Startup } 4 { if (-not $ui.Programs.ItemsSource) { Load-List 'prog' 'Get-Programs' $ui.Programs } } } })
 
 # ---- Weekly check ----
+if ($script:Store) { $ui.Weekly.Visibility = 'Collapsed' }
 $ui.Weekly.IsEnabled = $false
 $ui.Weekly.Add_Click({
     $ui.Weekly.IsEnabled = $false

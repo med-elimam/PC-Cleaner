@@ -37,6 +37,10 @@ $script:Rules = @(
     @{ Id='recycle';  On=$false }
 )
 
+# The Microsoft Store edition has no administrator steps, so items that need them are left out.
+$script:Store = [IO.File]::Exists((Join-Path $PSScriptRoot 'AppxManifest.xml'))
+if ($script:Store) { $script:Rules = @($script:Rules | Where-Object { $_.Id -notin 'wintemp', 'hiber' }) }
+
 $script:Downloads = "$script:H\Downloads"
 if ($script:H -eq $env:USERPROFILE) {   # the user may have moved Downloads to another place
     $x = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue).'{374DE290-123F-4565-9164-39C4925E467B}'
@@ -179,6 +183,7 @@ function Invoke-Clean([string[]]$Ids, [scriptblock]$Log) {
 
 # Runs administrator steps. Asks for permission only if the program does not already have it.
 function Invoke-Admin([string[]]$Steps) {
+    if ($script:Store) { return (T 'admin.denied') }
     $body = "`$ErrorActionPreference='Stop'; `$ProgressPreference='SilentlyContinue'; `$f=0; " + (($Steps | ForEach-Object { "try{ $_ }catch{`$f++}" }) -join '; ') + '; exit $f'
     $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($body))
     $verb = @{}; if (-not $script:IsAdmin) { $verb.Verb = 'RunAs' }
@@ -254,7 +259,7 @@ function Get-StartupEntries {
     foreach ($e in $out) {
         $key = "$($e[1]):\$cv\Explorer\StartupApproved\$($e[2])"
         $v = Get-Item -LiteralPath $key -ErrorAction SilentlyContinue; $b = if ($v) { $v.GetValue($e[0]) }
-        $r = New-Object Row; $r.Name = $e[0]; $r.Info = $e[3]; $r.On = -not ($b -and ($b[0] -band 1)); $r.CanPick = $true
+        $r = New-Object Row; $r.Name = $e[0]; $r.Info = $e[3]; $r.On = -not ($b -and ($b[0] -band 1)); $r.CanPick = -not ($script:Store -and $e[1] -eq 'HKLM')
         $r.Tag = @{ Key = $key; Hive = $e[1]; Was = $r.On }; $r
     }
 }
@@ -309,7 +314,7 @@ function Get-Hint([string]$Path) {
 # Fast way: read the disk index (needs permission, NTFS only). If refused or doubtful, open folders one by one.
 function Get-DiskTree([string]$Drive, [string]$AppExe, [scriptblock]$Log) {
     $info = New-Object IO.DriveInfo $Drive; $root = "${Drive}:\"
-    if ($info.DriveFormat -eq 'NTFS') {
+    if ($info.DriveFormat -eq 'NTFS' -and -not $script:Store) {
         $out = Join-Path $script:TempDir "pc-cleaner-$([guid]::NewGuid().ToString('N')).tsv"
         try {
             $verb = @{}; if (-not $script:IsAdmin) { $verb.Verb = 'RunAs' }; $sw = [Diagnostics.Stopwatch]::StartNew()

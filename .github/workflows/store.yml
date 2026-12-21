@@ -1,0 +1,40 @@
+name: Store package
+on:
+  workflow_dispatch:
+    inputs:
+      name: { description: 'Identity name from Partner Center', default: 'Test.PCCleaner' }
+      publisher: { description: 'Publisher from Partner Center', default: 'CN=PC Cleaner Test' }
+      author: { description: 'Publisher display name', default: 'Mohamed Elimam' }
+      title: { description: 'Reserved name', default: 'PC Cleaner by Mohamed Elimam' }
+  push:
+    paths: ['packaging/store/**', 'src/**', 'tests/Test-Store.ps1', '.github/workflows/store.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and use a test package
+        run: |
+          .\packaging\store\build.ps1
+          .\tests\Test-Store.ps1
+      - name: Build the package for the Store
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          NAME: ${{ inputs.name }}
+          PUBLISHER: ${{ inputs.publisher }}
+          AUTHOR: ${{ inputs.author }}
+          TITLE: ${{ inputs.title }}
+        run: .\packaging\store\build.ps1 -Name $env:NAME -Publisher $env:PUBLISHER -Author $env:AUTHOR -Title $env:TITLE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: store
+          path: |
+            dist/*.msix
+            obj/store-window
