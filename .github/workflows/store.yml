@@ -28,8 +28,8 @@ jobs:
           $out = "$PWD\obj\store-pictures"; [void](New-Item -ItemType Directory -Force $out)
           foreach ($lang in 'en', 'ar') { foreach ($theme in 'light', 'dark') {
             $env:PCC_LANG = $lang; $env:PCC_THEME = $theme
-            $p = Start-Process "$PWD\obj\store\PC Cleaner.exe" -ArgumentList "-Snapshot `"$out\$lang-$theme-`" `"C:\Program Files`"" -PassThru
-            if (-not $p.WaitForExit(110000)) { $p.Kill(); throw "$lang $theme" }
+            $p = Start-Process "$PWD\obj\store\PC Cleaner.exe" -ArgumentList "-Snapshot `"$out\$lang-$theme-`" `"C:\Program Files\Microsoft Visual Studio`"" -PassThru
+            if (-not $p.WaitForExit(170000)) { $p.Kill(); throw "$lang $theme" }
             Get-Content "$out\$lang-$theme-.log" -Encoding UTF8
           } }
       - name: Build the package for the Store
