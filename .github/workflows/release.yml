@@ -15,13 +15,13 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Build
         shell: powershell
         run: |
           .\build.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v')
           "$((Get-FileHash dist\PC-Cleaner-Setup.exe).Hash.ToLower())  PC-Cleaner-Setup.exe" | Set-Content dist\SHA256SUMS.txt -Encoding ASCII
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/PC-Cleaner-Setup.exe
       - name: Publish

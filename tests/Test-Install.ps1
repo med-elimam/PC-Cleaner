@@ -17,11 +17,11 @@ Check 'listed in Settings > Apps' ((Get-ItemProperty $key).UninstallString -eq "
 
 'Fast disk scan'
 . "$top\src\Engine.ps1"
-$log = New-Object System.Collections.ArrayList
-$tree = Get-DiskTree 'C' $exe { param($m) [void]$log.Add($m) }
-"        $($log -join ' | ')"
+$said = New-Object System.Collections.ArrayList
+$tree = Get-DiskTree 'C' $exe { param($m) [void]$said.Add($m) }
+"        $($said -join ' | ')"
 $d = New-Object IO.DriveInfo 'C'; $used = $d.TotalSize - $d.TotalFreeSpace
-Check 'the disk index was read' ($log.Count -eq 1 -and $log[0] -like 'Fast scan:*')
+Check 'the disk index was read' ($said.Count -eq 1 -and $said[0] -like 'Fast scan:*')
 Check ('its total matches Windows: {0:N1} and {1:N1} GB' -f ($tree.Size / 1GB), ($used / 1GB)) ([math]::Abs($tree.Size - $used) -le 0.1 * $used + 1GB)
 $win = $tree.Kids | Where-Object Name -eq 'Windows'; $fonts = [PcWalk]::Tree("$env:SystemRoot\WinSxS", 50MB).Size
 Check 'the Windows folder is in the tree' ($win -and $win.IsDir -and $win.Path -eq 'C:\Windows')
@@ -29,7 +29,7 @@ Check ('WinSxS found by both ways ({0:N1} GB)' -f ($fonts / 1GB)) ($win.Kids | W
 
 'Administrator steps'
 Check 'Windows temporary files' ((Invoke-ScanItem 'wintemp').Bytes -ge 0)
-$log.Clear(); Invoke-Clean @('wintemp') { param($m) [void]$log.Add($m) }; Check "$log" ("$log" -eq (T 'admin.done'))
+$said.Clear(); Invoke-Clean @('wintemp') { param($m) [void]$said.Add($m) }; Check "$said" ("$said" -eq (T 'admin.done'))
 
 'Weekly check'
 [void](Set-WeeklyCheck $true $task $exe); $t = Get-ScheduledTask -TaskName $task

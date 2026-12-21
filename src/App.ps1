@@ -33,7 +33,7 @@ $xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object { $n = $_.Get
 $area = [Windows.SystemParameters]::WorkArea
 $win.MaxHeight = $area.Height; $win.MaxWidth = $area.Width
 $win.Height = [math]::Min(780, $area.Height - 16); $win.Width = [math]::Min(1080, $area.Width - 16)
-if ($area.Height -lt 800) { $win.FindName('LogRow').Height = New-Object Windows.GridLength 63 }
+if ($area.Height -lt 800) { $win.FindName('LogRow').Height = New-Object Windows.GridLength 78 }
 if ($AppExe) {
     $ico = [Drawing.Icon]::ExtractAssociatedIcon($AppExe)
     $win.Icon = [Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($ico.Handle, [Windows.Int32Rect]::Empty, [Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
@@ -286,10 +286,8 @@ function Save-Tabs {
     while ($jobs.Count) { $win.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [Action]{}); Start-Sleep -Milliseconds 50 }
     foreach ($i in 0..4) {
         $ui.Tabs.SelectedIndex = $i; $win.UpdateLayout(); $win.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [Action]{})
-        # Always the same size and sharp, whatever the screen.
-        $size = New-Object Windows.Size 1080, 740; $c = $win.Content; $c.Background = $win.Background
-        $c.Measure($size); $c.Arrange((New-Object Windows.Rect $size)); $c.UpdateLayout()
-        $b = New-Object Windows.Media.Imaging.RenderTargetBitmap 2160, 1480, 192, 192, ([Windows.Media.PixelFormats]::Pbgra32)
+        $c = $win.Content; $c.Background = $win.Background   # drawn at twice the size, so it stays sharp
+        $b = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int](2 * $c.ActualWidth)), ([int](2 * $c.ActualHeight)), 192, 192, ([Windows.Media.PixelFormats]::Pbgra32)
         $b.Render($c); $e = New-Object Windows.Media.Imaging.PngBitmapEncoder; $e.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($b))
         $s = [IO.File]::Create("$Snapshot$i.png"); $e.Save($s); $s.Close()
     }

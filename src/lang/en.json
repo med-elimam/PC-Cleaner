@@ -113,7 +113,7 @@
   "mem.none": "Memory: nothing to free. Close programs from the Memory page.",
   "mem.count": "Processes: {0}",
   "mem.background": "In the background",
-  "mem.system": "Part of Windows, protected",
+  "mem.system": "Windows or shared, protected",
   "startup.same": "No changes to save.",
   "startup.on": "{0}: will start with Windows",
   "startup.off": "{0}: will not start with Windows",

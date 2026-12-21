@@ -18,7 +18,7 @@ jobs:
       run:
         shell: powershell
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Build
         run: .\build.ps1
       - name: Engine tests
@@ -27,7 +27,7 @@ jobs:
         run: .\tests\Test-Install.ps1
       - name: Window in every language and theme
         run: .\tests\Test-Window.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: window-${{ matrix.os }}
