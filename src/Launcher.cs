@@ -112,9 +112,11 @@ static class Launcher {
   static void Install(string me, bool ar) {
     Directory.CreateDirectory(Dir);
     bool closed = CloseOthers();
+    // Written as new content: a plain copy keeps the browser's "from the internet" mark, and Windows would ask again at every start.
+    byte[] program = File.ReadAllBytes(me); if (File.Exists(Exe) && closed) Remove(Exe);
     // Windows or an antivirus may hold the file for a moment after the program closes.
     for (int i = 0; ; i++) {
-      try { if (closed) { File.Copy(me, Exe, true); break; } } catch (IOException) { }
+      try { if (closed) { File.WriteAllBytes(Exe, program); break; } } catch (IOException) { } catch (UnauthorizedAccessException) { }
       if (!closed || i >= 40) throw new IOException(ar ? "البرنامج ما زال مفتوحًا. أغلقه ثم افتح ملف التثبيت مرة أخرى." : "PC Cleaner is still open. Close it, then open the installer again.");
       Thread.Sleep(250);
     }

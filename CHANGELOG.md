@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- The installed program no longer keeps the browser's "from the internet" mark, so Windows does not question it again at every start
+
 ## 1.0.2
 
 - Fixed "the process cannot access the file" when installing over an open copy

@@ -10,8 +10,12 @@ $dir = "$env:ProgramFiles\PC Cleaner"; $exe = "$dir\PC Cleaner.exe"; $key = 'HKL
 $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'PC Cleaner.lnk'; $task = 'PC Cleaner weekly check'
 
 'Install'
+# As if a browser had downloaded it. The variable stands in for the user choosing Run.
+Set-Content "$top\dist\PC-Cleaner-Setup.exe" -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"; $env:SEE_MASK_NOZONECHECKS = '1'
 Check 'installer ends normally' ((Invoke-Exe "$top\dist\PC-Cleaner-Setup.exe" '/quiet') -eq 0)
 Check 'program is in Program Files' (Test-Path $exe)
+Check 'the internet mark is not passed on' (-not (Get-Item $exe -Stream Zone.Identifier -ErrorAction SilentlyContinue)); $env:SEE_MASK_NOZONECHECKS = $null
+Remove-Item "$top\dist\PC-Cleaner-Setup.exe" -Stream Zone.Identifier
 Check 'Start menu shortcut' (Test-Path $lnk)
 Check 'listed in Settings > Apps' ((Get-ItemProperty $key).UninstallString -eq "`"$exe`" /uninstall")
 
