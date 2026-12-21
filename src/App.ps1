@@ -55,6 +55,13 @@ $ui.Language.Add_SelectionChanged({
     $global:Relaunch = $true; $win.Close()
 })
 
+# The last column takes the space that is left.
+foreach ($l in $ui.Full, $ui.Apps, $ui.Startup, $ui.Programs) {
+    $l.Add_SizeChanged({ param($s, $e)
+        $c = $s.View.Columns; $used = 16; for ($i = 0; $i -lt $c.Count - 1; $i++) { $used += $c[$i].ActualWidth }
+        $c[$c.Count - 1].Width = [math]::Max(150, $s.ActualWidth - $used) })
+}
+
 function Format-Size([long]$b) { if ($b -ge 1GB) { T 'size.gb' ($b/1GB) } elseif ($b -ge 1MB) { T 'size.mb' ($b/1MB) } elseif ($b) { T 'size.small' } else { '-' } }
 function Write-Log($t) { $ui.Log.AppendText("$t`r`n"); $ui.Log.ScrollToEnd() }
 function Ask($text) { [Windows.MessageBox]::Show($win, $text, (T 'confirm'), 'YesNo', 'Warning', 'No', $(if ($rtl) { 'RtlReading,RightAlign' } else { 'None' })) -eq 'Yes' }
@@ -284,11 +291,13 @@ $ui.Dk.Add_Click({
 function Save-Tabs {
     Show-Memory; Show-Startup; Load-List 'prog' 'Get-Programs' $ui.Programs
     while ($jobs.Count) { $win.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [Action]{}); Start-Sleep -Milliseconds 50 }
+    $c = $win.Content; $c.Background = $win.Background
     foreach ($i in 0..4) {
         $ui.Tabs.SelectedIndex = $i; $win.UpdateLayout(); $win.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [Action]{})
-        $c = $win.Content; $c.Background = $win.Background   # drawn at twice the size, so it stays sharp
+        # Drawn at twice the size, so it stays sharp. Windows mirrors right-to-left content afterwards, so do the same.
         $b = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int](2 * $c.ActualWidth)), ([int](2 * $c.ActualHeight)), 192, 192, ([Windows.Media.PixelFormats]::Pbgra32)
-        $b.Render($c); $e = New-Object Windows.Media.Imaging.PngBitmapEncoder; $e.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($b))
+        $b.Render($c); if ($rtl) { $b = New-Object Windows.Media.Imaging.TransformedBitmap $b, (New-Object Windows.Media.ScaleTransform -1, 1) }
+        $e = New-Object Windows.Media.Imaging.PngBitmapEncoder; $e.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($b))
         $s = [IO.File]::Create("$Snapshot$i.png"); $e.Save($s); $s.Close()
     }
     [IO.File]::WriteAllText("$Snapshot.log", $ui.Log.Text); $win.Close()

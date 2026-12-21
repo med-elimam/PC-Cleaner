@@ -159,13 +159,13 @@
               <Button x:Name="Open" Content="[[full.open]]" IsEnabled="False"/><Button x:Name="Bin" Content="[[full.bin]]" IsEnabled="False"/></WrapPanel>
             <TextBlock x:Name="Where" DockPanel.Dock="Top" Margin="0,0,0,6" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <ListView x:Name="Full" SelectionMode="Single"><ListView.View><GridView>
-              <GridViewColumn Header="[[col.name]]" Width="370" CellTemplate="{StaticResource NameCell}"/><GridViewColumn Header="[[col.size]]" Width="120" CellTemplate="{StaticResource SizeCell}"/>
+              <GridViewColumn Header="[[col.name]]" Width="340" CellTemplate="{StaticResource NameCell}"/><GridViewColumn Header="[[col.size]]" Width="120" CellTemplate="{StaticResource SizeCell}"/>
               <GridViewColumn Header="[[col.note]]" Width="270" CellTemplate="{StaticResource InfoCell}"/></GridView></ListView.View></ListView></DockPanel></TabItem>
           <TabItem><DockPanel>
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="[[memory.hint]]"/>
             <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"><Button x:Name="Trim" Style="{StaticResource Main}" Content="[[memory.trim]]"/><Button x:Name="Close" Content="[[memory.close]]"/><Button x:Name="RamRefresh" Content="[[memory.refresh]]"/></WrapPanel>
             <ListView x:Name="Apps"><ListView.View><GridView><GridViewColumn Width="42" CellTemplate="{StaticResource PickCell}"/>
-              <GridViewColumn Header="[[col.program]]" Width="350" CellTemplate="{StaticResource NameCell}"/><GridViewColumn Header="[[col.memory]]" Width="130" CellTemplate="{StaticResource SizeCell}"/>
+              <GridViewColumn Header="[[col.program]]" Width="330" CellTemplate="{StaticResource NameCell}"/><GridViewColumn Header="[[col.memory]]" Width="130" CellTemplate="{StaticResource SizeCell}"/>
               <GridViewColumn Header="[[col.note]]" Width="230" CellTemplate="{StaticResource InfoCell}"/></GridView></ListView.View></ListView></DockPanel></TabItem>
           <TabItem><DockPanel>
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="[[startup.hint]]"/>
@@ -175,7 +175,7 @@
           <TabItem><DockPanel>
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="[[programs.hint]]"/>
             <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"><Button x:Name="Uninstall" Content="[[programs.remove]]"/></WrapPanel>
-            <ListView x:Name="Programs" SelectionMode="Single"><ListView.View><GridView><GridViewColumn Header="[[col.program]]" Width="390" CellTemplate="{StaticResource NameCell}"/>
+            <ListView x:Name="Programs" SelectionMode="Single"><ListView.View><GridView><GridViewColumn Header="[[col.program]]" Width="360" CellTemplate="{StaticResource NameCell}"/>
               <GridViewColumn Header="[[col.size]]" Width="130" CellTemplate="{StaticResource SizeCell}"/><GridViewColumn Header="[[col.publisher]]" Width="240" CellTemplate="{StaticResource InfoCell}"/></GridView></ListView.View></ListView></DockPanel></TabItem>
         </TabControl></Border>
 
