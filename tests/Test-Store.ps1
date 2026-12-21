@@ -8,7 +8,7 @@ function Check([string]$Name, $Ok) { if ($Ok) { "  ok    $Name" } else { $script
 'Install'
 $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=PC Cleaner Test' -KeyUsage DigitalSignature -FriendlyName test -CertStoreLocation Cert:\CurrentUser\My -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
 [void](Export-Certificate -Cert $cert -FilePath "$top\obj\test.cer"); [void](Import-Certificate -FilePath "$top\obj\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople)
-Copy-Item "$top\dist\PC-Cleaner-Store.msix" "$top\obj\test.msix" -Force
+Copy-Item "$top\dist\TEST-ONLY.msix" "$top\obj\test.msix" -Force
 $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
 & $tool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint "$top\obj\test.msix" | Out-Null; Check 'test signature' ($LASTEXITCODE -eq 0)
 Add-AppxPackage "$top\obj\test.msix"; $p = Get-AppxPackage Test.PCCleaner; Check "installed: $($p.PackageFullName)" $p
@@ -29,6 +29,8 @@ Add-Type -Namespace Test -Name Mouse -MemberDefinition '[DllImport("user32")] pu
 function Invoke-Button($e) { $r = $e.Current.BoundingRectangle; [void][Test.Mouse]::SetCursorPos($r.X + $r.Width / 2, $r.Y + $r.Height / 2); Start-Sleep -Milliseconds 300; [Test.Mouse]::mouse_event(2, 0, 0, 0, 0); [Test.Mouse]::mouse_event(4, 0, 0, 0, 0); Start-Sleep 1 }
 $old = "$env:TEMP\pc-cleaner-store-test.txt"; [IO.File]::WriteAllBytes($old, (New-Object byte[] 5MB))
 [IO.File]::SetCreationTime($old, (Get-Date).AddDays(-30)); [IO.File]::SetLastWriteTime($old, (Get-Date).AddDays(-30))
+# Also a file and a whole folder in AppData, which the package may touch only if Windows lets it reach the real ones.
+$dump = "$env:LOCALAPPDATA\CrashDumps\pcc-test.dmp"; $npm = "$env:LOCALAPPDATA\npm-cache\_cacache\pcc-test"; foreach ($f in $dump, "$npm\a.bin") { [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($f)); [IO.File]::WriteAllBytes($f, (New-Object byte[] 5MB)) }
 Start-Process explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!App"
 $go = Find-Named $en['clean.go']; Check 'opens in English' $go
 for ($i = 0; $i -lt 40 -and -not $go.Current.IsEnabled; $i++) { Start-Sleep 1 }; Save-Screen 'english'
@@ -40,6 +42,8 @@ Invoke-Button $go; $yes = Find-Named 'Yes' 10; Save-Screen 'question'; Check 'as
 for ($i = 0; $i -lt 40 -and [IO.File]::Exists($old); $i++) { Start-Sleep 1 }
 Check 'an old temporary file is really gone' (-not [IO.File]::Exists($old))
 for ($i = 0; $i -lt 40 -and -not $go.Current.IsEnabled; $i++) { Start-Sleep 1 }; Save-Screen 'cleaned'
+Check 'a crash report in AppData is really gone' (-not [IO.File]::Exists($dump))
+Check 'a cache folder in AppData is really gone' (-not [IO.Directory]::Exists($npm))
 
 'Language and settings'
 $box = Find-Named 'Language' 5; $box.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1

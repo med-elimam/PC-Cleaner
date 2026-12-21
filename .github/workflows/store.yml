@@ -1,11 +1,6 @@
 name: Store package
 on:
-  workflow_dispatch:
-    inputs:
-      name: { description: 'Identity name from Partner Center', default: 'Test.PCCleaner' }
-      publisher: { description: 'Publisher from Partner Center', default: 'CN=PC Cleaner Test' }
-      author: { description: 'Publisher display name', default: 'Mohamed Elimam' }
-      title: { description: 'Reserved name', default: 'PC Cleaner by Mohamed Elimam' }
+  workflow_dispatch:   # run by hand: also builds the package for the Store
   push:
     paths: ['packaging/store/**', 'src/**', 'tests/Test-Store.ps1', '.github/workflows/store.yml']
 permissions:
@@ -39,16 +34,14 @@ jobs:
           .\tests\Test-Store.ps1
       - name: Build the package for the Store
         if: github.event_name == 'workflow_dispatch'
-        env:
-          NAME: ${{ inputs.name }}
-          PUBLISHER: ${{ inputs.publisher }}
-          AUTHOR: ${{ inputs.author }}
-          TITLE: ${{ inputs.title }}
-        run: .\packaging\store\build.ps1 -Name $env:NAME -Publisher $env:PUBLISHER -Author $env:AUTHOR -Title $env:TITLE
+        run: |
+          # From Partner Center, Product identity. These values are public: they are part of every installed copy.
+          .\packaging\store\build.ps1 -Name 'MohamedElImam.PCCleanerbyMohamedElimam' -Publisher 'CN=B711C160-1777-4B50-AEC1-0F51A4A3D422' -Author 'Mohamed El Imam'
+          Remove-Item dist\TEST-ONLY.msix
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: store
+          name: ${{ github.event_name == 'workflow_dispatch' && 'store-package' || 'test-only' }}
           path: |
             dist/*.msix
             obj/store-window

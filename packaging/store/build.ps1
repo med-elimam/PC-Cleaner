@@ -1,11 +1,12 @@
 ﻿# Builds the Microsoft Store package. Needs the Windows SDK (makeappx and makepri). Microsoft signs it after review.
 param(
-    [string]$Version = '1.0.4', [string]$Title = 'PC Cleaner by Mohamed Elimam',
+    [string]$Version = '1.0.5', [string]$Title = 'PC Cleaner by Mohamed Elimam',
     [string]$Name = 'Test.PCCleaner', [string]$Publisher = 'CN=PC Cleaner Test', [string]$Author = 'Mohamed Elimam'
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$top = Split-Path (Split-Path $PSScriptRoot); $pkg = "$top\obj\store"; $out = "$top\dist\PC-Cleaner-Store.msix"
+$top = Split-Path (Split-Path $PSScriptRoot); $pkg = "$top\obj\store"; # A test package can never be mistaken for the one that goes to the Store.
+$out = "$top\dist\" + $(if ($Name -like 'Test.*') { 'TEST-ONLY.msix' } else { 'PC-Cleaner-Store.msix' })
 [void](New-Item -ItemType Directory -Force "$pkg\Assets", "$pkg\lang")
 & "$top\build.ps1" -Version $Version -Out "$pkg\PC Cleaner.exe"; Copy-Item "$pkg\PC Cleaner.exe" "$pkg\PC Cleaner Watch.exe" -Force
 Copy-Item "$top\src\App.ps1", "$top\src\Engine.ps1", "$top\src\MainWindow.xaml" $pkg -Force; Copy-Item "$top\src\lang\*.json" "$pkg\lang" -Force
