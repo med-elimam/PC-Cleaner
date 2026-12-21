@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
 
 PackageIdentifier: MohamedElimam.PCCleaner
-PackageVersion: 1.0.2
+PackageVersion: 1.0.3
 InstallerLocale: en-US
 Platform:
 - Windows.Desktop
@@ -21,7 +21,7 @@ ReleaseDate: 2026-12-21
 ElevationRequirement: elevatesSelf
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/med-elimam/PC-Cleaner/releases/download/v1.0.2/PC-Cleaner-Setup.exe
-  InstallerSha256: 68D4841139013D5FDC321772DFDA57BB2C356F1FA96DC293B35CDF0E4B59D6BB
+  InstallerUrl: https://github.com/med-elimam/PC-Cleaner/releases/download/v1.0.3/PC-Cleaner-Setup.exe
+  InstallerSha256: B85170661A8942A632930A1CD77A0B5CF21CA232606895C8BB1DE0E36DB4D607
 ManifestType: installer
 ManifestVersion: 1.12.0
