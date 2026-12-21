@@ -32,7 +32,12 @@
 Works on 64-bit Windows 10 and 11. One small file, nothing else to install.
 
 > [!NOTE]
-> PC Cleaner is new and not code-signed, so you may be warned twice. In the browser choose **Keep** next to the download. If Windows shows "Windows protected your PC", choose **More info > Run anyway**. You can also [check the file](#faq) or [build it yourself](#build-from-source).
+> PC Cleaner is new and not code-signed, so Windows does not know it yet.
+> - **Microsoft Edge:** next to the download choose **… > Keep**, then the arrow beside **Delete > Keep anyway**.
+> - **"Windows protected your PC":** choose **More info > Run anyway**.
+> - **"Smart App Control blocked an app":** this Windows 11 feature blocks unsigned programs and has no "run anyway". PC Cleaner cannot run on that PC for now.
+>
+> You can [check the file](#faq) first, or [build it yourself](#build-from-source).
 
 ## Features
 
