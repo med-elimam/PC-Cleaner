@@ -125,8 +125,8 @@ foreach ($it in $script:Rules) {
     $rows[$it.Id] = [pscustomobject]@{ Row=$row; Check=$cb; Size=$size; Bytes=0L; Title=$title; On=$it.On }
 }
 if (-not (Test-DockerPresent)) { $ui.Dk.Visibility = 'Collapsed' }
-# The Store edition has no administrator rights, so these two open the page in Windows that does the job.
-if ($script:Store) { $ui.WinFiles.Visibility = 'Visible'; $ui.WinStartup.Visibility = 'Visible'; $ui.Weekly.ToolTip = T 'weekly.tip.store' }
+# The Store edition may not change Windows settings or use administrator rights, so these open the page in Windows that does the job.
+if ($script:Store) { $ui.WinFiles.Visibility = 'Visible'; $ui.WinStartup.Visibility = 'Visible'; $ui.StartSave.Visibility = 'Collapsed'; $ui.StartHint.Text = T 'startup.hint.store'; $ui.Weekly.ToolTip = T 'weekly.tip.store' }
 $ui.WinFiles.Add_Click({ Write-Log (T 'windows.files.log'); Start-Process explorer.exe 'ms-settings:storagesense' })
 $ui.WinStartup.Add_Click({ Start-Process explorer.exe 'ms-settings:startupapps' })
 function Start-Scan {

@@ -259,7 +259,7 @@ function Get-StartupEntries {
     foreach ($e in $out) {
         $key = "$($e[1]):\$cv\Explorer\StartupApproved\$($e[2])"
         $v = Get-Item -LiteralPath $key -ErrorAction SilentlyContinue; $b = if ($v) { $v.GetValue($e[0]) }
-        $r = New-Object Row; $r.Name = $e[0]; $r.Info = $e[3]; $r.On = -not ($b -and ($b[0] -band 1)); $r.CanPick = -not ($script:Store -and $e[1] -eq 'HKLM')
+        $r = New-Object Row; $r.Name = $e[0]; $r.Info = $e[3]; $r.On = -not ($b -and ($b[0] -band 1)); $r.CanPick = -not $script:Store
         $r.Tag = @{ Key = $key; Hive = $e[1]; Was = $r.On }; $r
     }
 }

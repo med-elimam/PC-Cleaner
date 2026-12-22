@@ -1,6 +1,6 @@
 ﻿# Builds the Microsoft Store package. Needs the Windows SDK (makeappx and makepri). Microsoft signs it after review.
 param(
-    [string]$Version = '1.0.5', [string]$Title = 'PC Cleaner by Mohamed Elimam',
+    [string]$Version = '1.0.6', [string]$Title = 'PC Cleaner by Mohamed Elimam',
     [string]$Name = 'Test.PCCleaner', [string]$Publisher = 'CN=PC Cleaner Test', [string]$Author = 'Mohamed Elimam'
 )
 $ErrorActionPreference = 'Stop'

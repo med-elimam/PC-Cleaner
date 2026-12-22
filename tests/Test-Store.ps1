@@ -61,10 +61,15 @@ if ($w) { Invoke-Button $w; Start-Sleep 4; Save-Screen 'weekly'; Check 'the week
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; if (-not (Test-Path $run)) { [void](New-Item $run -Force) }; Set-ItemProperty $run 'pcc-test' 'notepad.exe'
 Invoke-Button (Find-Named $ar['tab.startup'] 5); $c = Find-Named 'pcc-test' 15; Start-Sleep 1
 $c = (& $tick) | Where-Object { $_.Current.Name -eq 'pcc-test' } | Select-Object -First 1; Check 'the test program is listed' $c
-if ($c) { Invoke-Button $c; Save-Screen 'startup'; Invoke-Button (Find-Named $ar['startup.save'] 5); Start-Sleep 4 }
-$v = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' -ErrorAction SilentlyContinue).'pcc-test'
-Check 'Windows itself sees it turned off' ($v -and $v[0] -eq 3)
-Check 'the button for all users is shown' (Find-Named $ar['windows.startup'] 3)
+Save-Screen 'startup'; Check 'it is shown for reading only' ($c -and -not $c.Current.IsEnabled -and -not (Find-Named $ar['startup.save'] 1))
+function Test-Settings([string]$Button) {
+    Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1; Invoke-Button (Find-Named $Button 5)
+    for ($n = 0; $n -lt 20; $n++) { if (Get-Process SystemSettings -ErrorAction SilentlyContinue) { Start-Sleep 3; return $true }; Start-Sleep 1 }
+}
+Check 'its button opens Windows settings' (Test-Settings $ar['windows.startup']); Save-Screen 'settings-startup'
+Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1; Invoke-Button (Find-Named $ar['tab.clean'] 5)
+Check 'Windows files opens Windows settings' (Test-Settings $ar['windows.files']); Save-Screen 'settings-storage'
+Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force
 
 'Speed'
 # On the second disk of the build server: small enough to finish. Checks the total and the skipped folder.

@@ -168,8 +168,8 @@
               <GridViewColumn Header="[[col.program]]" Width="330" CellTemplate="{StaticResource NameCell}"/><GridViewColumn Header="[[col.memory]]" Width="130" CellTemplate="{StaticResource SizeCell}"/>
               <GridViewColumn Header="[[col.note]]" Width="230" CellTemplate="{StaticResource InfoCell}"/></GridView></ListView.View></ListView></DockPanel></TabItem>
           <TabItem><DockPanel>
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="[[startup.hint]]"/>
-            <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"><Button x:Name="StartSave" Style="{StaticResource Main}" Content="[[startup.save]]"/><Button x:Name="WinStartup" Content="[[windows.startup]]" Visibility="Collapsed"/></WrapPanel>
+            <TextBlock x:Name="StartHint" DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="[[startup.hint]]"/>
+            <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"><Button x:Name="StartSave" Style="{StaticResource Main}" Content="[[startup.save]]"/><Button x:Name="WinStartup" Style="{StaticResource Main}" Content="[[windows.startup]]" Visibility="Collapsed"/></WrapPanel>
             <ListView x:Name="Startup"><ListView.View><GridView><GridViewColumn Width="42" CellTemplate="{StaticResource PickCell}"/>
               <GridViewColumn Header="[[col.program]]" Width="280" CellTemplate="{StaticResource NameCell}"/><GridViewColumn Header="[[col.file]]" Width="430" CellTemplate="{StaticResource InfoCell}"/></GridView></ListView.View></ListView></DockPanel></TabItem>
           <TabItem><DockPanel>
