@@ -61,7 +61,8 @@ if ($w) { Invoke-Button $w; Start-Sleep 4; Save-Screen 'weekly'; Check 'the week
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; if (-not (Test-Path $run)) { [void](New-Item $run -Force) }; Set-ItemProperty $run 'pcc-test' 'notepad.exe'
 Invoke-Button (Find-Named $ar['tab.startup'] 5); $c = Find-Named 'pcc-test' 15; Start-Sleep 1
 $c = (& $tick) | Where-Object { $_.Current.Name -eq 'pcc-test' } | Select-Object -First 1; Check 'the test program is listed' $c
-Save-Screen 'startup'; Check 'it is shown for reading only' ($c -and -not $c.Current.IsEnabled -and -not (Find-Named $ar['startup.save'] 1))
+Save-Screen 'startup'; $save = Find-Named $ar['startup.save'] 1   # a hidden button is still found, but it is off the screen
+Check 'it is shown for reading only' ($c -and -not $c.Current.IsEnabled -and (-not $save -or $save.Current.IsOffscreen))
 function Test-Settings([string]$Button) {
     Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1; Invoke-Button (Find-Named $Button 5)
     for ($n = 0; $n -lt 20; $n++) { if (Get-Process SystemSettings -ErrorAction SilentlyContinue) { Start-Sleep 3; return $true }; Start-Sleep 1 }
